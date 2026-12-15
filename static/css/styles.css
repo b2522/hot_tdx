@@ -899,3 +899,82 @@ th.sortable.sorted::after {
 .blue-text {
     color: rgba(60, 127, 250, 0.781);
 }
+/* ===== 数据日历面板 ===== */
+.data-calendar {
+    position: absolute;
+    top: 40px;
+    left: 300px;
+    z-index: 1000;
+    width: 280px;
+    padding: 10px;
+    background-color: var(--container-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--text-color);
+}
+.cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.cal-title {
+    font-size: 14px;
+    font-weight: bold;
+}
+.cal-nav {
+    background: none;
+    border: none;
+    color: var(--link-color);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 8px;
+}
+.cal-nav:hover { color: orange; }
+.cal-weekdays, .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    text-align: center;
+}
+.cal-weekdays {
+    font-size: 11px;
+    color: var(--footer-color);
+    margin-bottom: 4px;
+}
+.cal-weekdays .weekend { color: #ff9933; }
+.cal-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    font-size: 12px;
+    border-radius: 4px;
+}
+.cal-cell.weekend .cal-num { color: #ff9933; }
+.cal-blank { visibility: hidden; }
+.cal-cell.has-data { cursor: pointer; }
+.cal-cell.has-data:hover { background-color: var(--table-row-hover); }
+.cal-today { outline: 1px solid var(--link-color); }
+.cal-num { line-height: 1; }
+.cal-dot {
+    display: block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: orange;
+    margin-top: 2px;
+}
+.cal-legend {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--footer-color);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.cal-legend .cal-dot { margin-top: 0; }

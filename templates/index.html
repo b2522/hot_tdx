@@ -43,6 +43,7 @@
                     <a href="javascript:void(0)" onclick="changeDate(-1)" style="color: var(--text-color); text-decoration: underline; font-size: 14px; margin-right: 5px; display: inline-block; line-height: 24px;">前一天</a>
                     <input type="date" id="dateFilter" placeholder="选择日期" onchange="filterByDate(this.value)" class="filter-input" style="margin: 0; padding: 2px 5px; display: inline-block; width: auto; max-width: 130px; vertical-align: middle;">
                     <a href="javascript:void(0)" onclick="changeDate(1)" style="color: var(--text-color); text-decoration: underline; font-size: 14px; margin-left: 5px; display: inline-block; line-height: 24px;">后一天</a>
+                    <a href="javascript:void(0)" id="calendarToggle" onclick="toggleCalendar(event)" style="color: var(--text-color); text-decoration: underline; font-size: 14px; margin-left: 5px; display: inline-block; line-height: 24px;">日历</a>
                     <div class="plate-search-container-inline">
                         <input type="text" id="plateSearchInput" placeholder="搜索所有题材" class="plate-search-input-inline">
                         <button onclick="searchPlate()" class="plate-search-button-inline">GO</button>
@@ -53,6 +54,20 @@
                         公众号：别浪 好好学习
                     </div>
                 </div>
+            </div>
+
+            <!-- 数据日历面板：有数据的日期数字下方显示小圆点 -->
+            <div id="dataCalendar" class="data-calendar" style="display:none;">
+                <div class="cal-header">
+                    <button type="button" onclick="calShiftMonth(-1)" class="cal-nav">‹</button>
+                    <span id="calTitle" class="cal-title"></span>
+                    <button type="button" onclick="calShiftMonth(1)" class="cal-nav">›</button>
+                </div>
+                <div class="cal-weekdays">
+                    <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="weekend">六</span><span class="weekend">日</span>
+                </div>
+                <div id="calGrid" class="cal-grid"></div>
+                <div class="cal-legend"><span class="cal-dot"></span> 有数据</div>
             </div>
             
             <!-- 搜索建议下拉框 -->
@@ -180,6 +195,110 @@
             }
         }
         
+        // ===== 数据日历：有数据的日期下方显示小圆点 =====
+        var calYear = null, calMonth = null; // calMonth: 0-11
+        var calAvailableDates = null; // Set<string>，YYYYMMDD
+
+        function toggleCalendar(event) {
+            if (event) event.stopPropagation();
+            var panel = document.getElementById('dataCalendar');
+            if (panel.style.display === 'none' || panel.style.display === '') {
+                var now = new Date();
+                calYear = now.getFullYear();
+                calMonth = now.getMonth();
+                panel.style.display = 'block';
+                loadCalendar();
+            } else {
+                panel.style.display = 'none';
+            }
+        }
+
+        function calShiftMonth(delta) {
+            var d = new Date(calYear, calMonth + delta, 1);
+            calYear = d.getFullYear();
+            calMonth = d.getMonth();
+            renderCalendar();
+        }
+
+        function loadCalendar() {
+            // 每次打开都实时读取有数据的日期，保证标记与数据一致
+            fetch('/available-dates')
+                .then(function(resp) { return resp.json(); })
+                .then(function(dates) {
+                    calAvailableDates = new Set((dates || []).map(String));
+                    renderCalendar();
+                })
+                .catch(function(err) {
+                    console.error('加载日历数据失败:', err);
+                    calAvailableDates = new Set();
+                    renderCalendar();
+                });
+        }
+
+        function renderCalendar() {
+            var title = document.getElementById('calTitle');
+            var grid = document.getElementById('calGrid');
+            if (!title || !grid) return;
+            title.textContent = calYear + '年' + (calMonth + 1) + '月';
+            grid.innerHTML = '';
+
+            var today = new Date();
+            var firstWeekday = (new Date(calYear, calMonth, 1).getDay() + 6) % 7; // 周一=0
+            var daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            var pad = document.createElement('div');
+            for (var i = 0; i < firstWeekday; i++) {
+                var blank = document.createElement('span');
+                blank.className = 'cal-cell cal-blank';
+                grid.appendChild(blank);
+            }
+            for (var day = 1; day <= daysInMonth; day++) {
+                var dateStr = String(calYear) + String(calMonth + 1).padStart(2, '0') + String(day).padStart(2, '0');
+                var hasData = calAvailableDates && calAvailableDates.has(dateStr);
+                var cell = document.createElement('span');
+                cell.className = 'cal-cell' + (hasData ? ' has-data' : '');
+                var isWeekend = ((firstWeekday + day - 1) % 7) >= 5;
+                if (isWeekend) cell.classList.add('weekend');
+                var isToday = (calYear === today.getFullYear() && calMonth === today.getMonth() && day === today.getDate());
+                if (isToday) cell.classList.add('cal-today');
+
+                var num = document.createElement('span');
+                num.className = 'cal-num';
+                num.textContent = day;
+                cell.appendChild(num);
+                if (hasData) {
+                    var dot = document.createElement('span');
+                    dot.className = 'cal-dot';
+                    cell.appendChild(dot);
+                }
+                if (hasData) {
+                    cell.title = dateStr + ' 有数据（点击查看详情）';
+                    (function(ds) {
+                        cell.addEventListener('click', function() {
+                            var picker = document.getElementById('dateFilter');
+                            var fmt = ds.slice(0,4) + '-' + ds.slice(4,6) + '-' + ds.slice(6,8);
+                            if (picker) picker.value = fmt;
+                            document.getElementById('dataCalendar').style.display = 'none';
+                            filterByDate(fmt);
+                        });
+                    })(dateStr);
+                } else {
+                    cell.title = dateStr + ' 无数据';
+                }
+                grid.appendChild(cell);
+            }
+        }
+
+        // 点击页面空白处关闭日历
+        document.addEventListener('click', function(e) {
+            var panel = document.getElementById('dataCalendar');
+            var toggle = document.getElementById('calendarToggle');
+            if (panel && panel.style.display === 'block') {
+                if (!panel.contains(e.target) && !(toggle && toggle.contains(e.target))) {
+                    panel.style.display = 'none';
+                }
+            }
+        });
+
         // 返回顶部按钮功能
         document.addEventListener('DOMContentLoaded', function() {
             const backToTopBtn = document.getElementById('backToTopBtn');
